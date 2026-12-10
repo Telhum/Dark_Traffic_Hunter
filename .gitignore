@@ -1,0 +1,21 @@
+# Ambientes virtuais Python
+.venv/
+venv/
+env/
+
+# Cache Python e Pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Capturas temporárias e exportações locais
+*.pcap
+*.pcapng
+*.csv
+!data/sample_flows.csv
+
+# Arquivos de sistema e IDE
+.DS_Store
+.vscode/
+.idea/
