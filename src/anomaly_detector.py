@@ -1,10 +1,4 @@
-"""Detecção não-supervisionada de anomalias em tráfego criptografado (Isolation Forest & LOF).
-
-Aplica pré-processamento robusto (`log1p` + `RobustScaler`) sobre features estatísticas
-de fluxo, normaliza a saída em um Score de Anomalia (0–100), classifica automaticamente o
-vetor comportamental provável (C2 Beaconing, Exfiltração Silenciosa, Stealth Scan) e
-calcula métricas completas de avaliação (Precision, Recall, F1, FPR, Matriz de Confusão e ROC-AUC).
-"""
+"""Detecção não-supervisionada de anomalias em fluxos (Isolation Forest & LOF)."""
 
 from __future__ import annotations
 

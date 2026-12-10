@@ -1,8 +1,4 @@
-"""Extração de features estatísticas comportamentais por fluxo de rede criptografado.
-
-Transforma séries brutas de metadados de pacotes em vetores numéricos para detecção
-de C2 Beaconing, Exfiltração Silenciosa e Stealth Scan sem quebrar criptografia TLS/VPN.
-"""
+"""Extração de features comportamentais por fluxo sem inspeção de payload criptografado."""
 
 from __future__ import annotations
 

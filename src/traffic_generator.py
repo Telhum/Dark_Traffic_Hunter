@@ -1,12 +1,4 @@
-"""Gerador realista de telemetria de tráfego criptografado e parser de arquivos .pcap (Scapy).
-
-Simula metadados comportamentais de pacotes TLS/HTTPS/VPN sem inspecionar conteúdo
-criptografado, cobrindo 4 perfis realistas:
-  - `normal_browsing` (75%): rajadas humanas irregulares, download >> upload, IAT log-normal;
-  - `c2_beaconing` (10%): comunicação periódica de C2 com baixo jitter e pacotes pequenos;
-  - `data_exfiltration` (10%): upload sustentado massivo próximo ao MTU (1400–1500B);
-  - `stealth_scan` (5%): fluxos curtos com alta taxa de SYN/FIN e payload praticamente nulo.
-"""
+"""Gerador de telemetria comportamental de tráfego criptografado e parser .pcap via Scapy."""
 
 from __future__ import annotations
 

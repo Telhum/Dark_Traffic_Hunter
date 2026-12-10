@@ -1,9 +1,4 @@
-"""Dark Traffic Hunter — Dashboard Executivo Ultra-Minimalista de Contrainteligência de Rede.
-
-Detecta C2 Beaconing, Exfiltração Silenciosa de Dados e Stealth Scans em tráfego
-criptografado (TLS/HTTPS/VPN) analisando exclusivamente metadados comportamentais,
-com Isolation Forest, Local Outlier Factor (LOF) e inspeção forense de séries temporais.
-"""
+"""Interface Streamlit/Plotly para detecção de anomalias em tráfego criptografado e análise .pcap."""
 
 from __future__ import annotations
 
@@ -470,12 +465,9 @@ def main() -> None:
     if "last_run_utc" not in st.session_state:
         st.session_state["last_run_utc"] = None
 
-    # ------------------------------------------------------------------
-    # SIDEBAR MINIMALISTA
-    # ------------------------------------------------------------------
     with st.sidebar:
-        st.markdown("### 🕵️ Dark Traffic Hunter")
-        st.caption("Contrainteligência de Rede em Tráfego Criptografado")
+        st.markdown("### Dark Traffic Hunter")
+        st.caption("Contrainteligência em Tráfego Criptografado")
         st.divider()
 
         model_choice = st.selectbox(
@@ -572,14 +564,11 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    # ------------------------------------------------------------------
-    # ABAS PRINCIPAIS
-    # ------------------------------------------------------------------
     tab_radar, tab_forensics, tab_method = st.tabs(
         [
-            "📡 Radar de Anomalias & Threat Hunting",
-            "🔬 Inspeção Forense de Fluxos",
-            "📘 Metodologia Estatística & Guia de Estudo",
+            "Radar de Anomalias",
+            "Inspeção Forense de Fluxos",
+            "Metodologia Estatística",
         ]
     )
 
