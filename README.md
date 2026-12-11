@@ -1,154 +1,127 @@
-# 🕵️ Dark Traffic Hunter — Contrainteligência de Rede em Tráfego Criptografado
+# Dark Traffic Hunter
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![ETA](https://img.shields.io/badge/Encrypted%20Traffic-TLS%20%7C%20HTTPS%20%7C%20VPN-10B981?style=for-the-badge)
-![ML Unsupervised](https://img.shields.io/badge/Unsupervised%20ML-Isolation%20Forest%20%7C%20LOF-60A5FA?style=for-the-badge)
-![Scapy](https://img.shields.io/badge/Forensics-PCAP%20%2B%20Scapy-F59E0B?style=for-the-badge)
-![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit%20%2B%20Plotly-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)
+![ETA](https://img.shields.io/badge/Domain-Encrypted%20Traffic%20Analysis-10B981?style=flat-square)
+![ML](https://img.shields.io/badge/Models-Isolation%20Forest%20%7C%20LOF-60A5FA?style=flat-square)
+![Scapy](https://img.shields.io/badge/Forensics-PCAP%20%2B%20Scapy-F59E0B?style=flat-square)
+![Pytest](https://img.shields.io/badge/Tests-7%20passed-10B981?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
 
-> **Sistema open-source de contrainteligência de rede e *Encrypted Traffic Analysis* (ETA) que detecta Comando e Controle (*C2 Beaconing*), exfiltração silenciosa de dados e varreduras furtivas em tráfego criptografado — analisando apenas metadados comportamentais, sem quebrar criptografia.**
+Detecção não-supervisionada de anomalias comportamentais em tráfego de rede criptografado (TLS/HTTPS/VPN), identificando *C2 Beaconing*, exfiltração silenciosa de dados e varreduras furtivas a partir de metadados de pacotes — sem inspeção ou quebra de criptografia.
 
----
+## Motivação
 
-## 💡 Explicação Simples (Para Qualquer Pessoa Entender)
+Com a adoção generalizada de TLS 1.3 e túneis VPN, inspeção profunda de payload (DPI) deixa de ser viável na maior parte do tráfego. Construí o **Dark Traffic Hunter** para validar na prática técnicas de *Encrypted Traffic Analysis* (ETA): extrair apenas assinaturas temporais e volumétricas de fluxos (inclusive a partir de arquivos `.pcap` reais via `Scapy`) e testar se modelos não-supervisionados conseguem isolar canais de Comando e Controle e exfiltração sem depender de assinaturas prévias.
 
-Hoje, mais de 95% do tráfego da Internet — inclusive a comunicação de malwares modernos e roubo de dados — trafega **criptografado** (HTTPS/TLS ou VPN). Um firewall antigo não consegue ler o conteúdo das mensagens.
+## Preview do Dashboard
 
-**Então como equipes de Cibersegurança, SOC e Inteligência conseguem detectar um invasor escondido dentro de um túnel criptografado?**
-Observando o **comportamento físico do tráfego** (como olhar envelopes lacrados passando na esteira sem abri-los):
-- **Navegação humana normal:** você clica, baixa páginas grandes (muito mais download do que upload) e pausa em tempos irregulares.
-- **Malware conversando com servidor invasor (*C2 Beaconing*):** funciona como um relógio robótico — envia pequenos "sinais de vida" em intervalos quase idênticos (ex.: a cada 1,5 segundo).
-- **Roubo silencioso de dados (*Exfiltração*):** envia pacotes grandes no limite máximo da rede (1400–1500 bytes) de forma contínua **para fora** (muito mais upload do que download).
-- **Varredura furtiva (*Stealth Scan*):** dezenas de pacotes minúsculos sem dados reais, apenas testando portas abertas.
+> Prints opcionais podem ser adicionados em `docs/images/` conforme `docs/images/README.md`.
 
-O **Dark Traffic Hunter** mede essas assinaturas matemáticas automaticamente com **Machine Learning não-supervisionado (Isolation Forest e Local Outlier Factor)** e aponta no mapa exatamente quais conexões merecem investigação forense.
-
----
-
-## 📸 Preview do Dashboard
-
-> *(Salve os prints em `docs/images/` conforme `docs/images/README.md` para exibição automática no GitHub.)*
-
-| Radar de Anomalias & Threat Hunting | Inspeção Forense de Fluxos & Séries Temporais |
+| Radar de Anomalias e Mapa Comportamental 2D | Inspeção Forense e Séries Temporais |
 | :---: | :---: |
 | ![Radar de Anomalias](docs/images/dashboard_radar.png) | ![Inspeção Forense de Fluxos](docs/images/dashboard_forensics.png) |
 
----
+## Principais Achados Experimentais
 
-## 1. Arquitetura do Sistema
+Na execução sobre o dataset de referência (`data/sample_flows.csv`, 240 fluxos: 75% navegação normal, 10% C2 beaconing, 10% exfiltração, 5% stealth scan) com contaminação configurada em `25%`:
+
+- **Separação dos clusters comportamentais (médias observadas por classe):**
+  - `normal_browsing`: `CV IAT = 1.162`, razão `Upload/Download = 0.067x`, `Burstiness = +0.060`.
+  - `c2_beaconing`: `CV IAT = 0.030`, razão `Upload/Download = 1.253x`, `Burstiness = -0.942` (periodicidade quase determinística).
+  - `data_exfiltration`: `CV IAT = 0.567`, razão `Upload/Download = 128.57x`, `Burstiness = -0.278` (upload contínuo próximo ao MTU).
+  - `stealth_scan`: `CV IAT = 0.894`, razão `Upload/Download = 2.233x`, com alta densidade de flags `SYN/FIN/RST` e pacotes `< 68 bytes`.
+- **Desempenho dos modelos não-supervisionados:**
+  - **Isolation Forest:** `ROC-AUC = 0.996`, `F1-Score = 0.950`, `Precision = 0.950`, `Recall = 0.950`, `FPR = 1,67%`.
+  - **Local Outlier Factor (LOF):** com `n_neighbors` fixo pequeno (`k = 20`), clusters densos de C2/exfiltração mascaram a própria anomalia (`AUC = 0.357`). Ao calibrar `n_neighbors` adaptativamente acima da massa esperada de contaminação, o LOF atingiu `ROC-AUC = 1.000`, `F1-Score = 1.000` e `FPR = 0,0%`.
+
+## Arquitetura
 
 ```mermaid
 flowchart LR
-    subgraph Input["Coleta de Metadados (Sem Quebra de TLS)"]
-        SIM["traffic_generator.py (4 perfis comportamentais + sample_flows.csv)"]
+    subgraph Entrada["Fonte de Metadados"]
+        SIM["src/traffic_generator.py (Gerador 4 perfis / sample_flows.csv)"]
         PCAP["Upload .pcap Real (Scapy rdpcap)"]
     end
 
-    subgraph Features["Engenharia Estatistica (src/feature_extractor.py)"]
-        F1["Assimetria Upload / Download"]
-        F2["IAT Mean, Std, CV e Entropia de Shannon"]
-        F3["Entropia de Tamanho de Pacotes & Burstiness"]
-        F4["Taxa SYN/FIN e Zero Payload"]
+    subgraph Features["Extracao (src/feature_extractor.py)"]
+        FE["Upload/Download, IAT Mean/Std/CV, Entropia IAT/Pkt, Burstiness, SYN/FIN"]
     end
 
-    subgraph ML["Deteccao Nao-Supervisionada (src/anomaly_detector.py)"]
-        SC["log1p + RobustScaler"]
-        MOD["Isolation Forest / Local Outlier Factor"]
-        CLS["Score 0-100 + Vetor de Ataque + ROC-AUC"]
-        SC --> MOD --> CLS
+    subgraph ML["Deteccao (src/anomaly_detector.py)"]
+        PRE["log1p + RobustScaler"]
+        MOD["Isolation Forest / LOF -> Score 0-100 + Vetor de Ameaça"]
+        PRE --> MOD
     end
 
-    subgraph UI["Dashboard Executivo (src/app.py)"]
-        RAD["Scatter 2D (Up/Down x CV IAT) + ROC + Score Dist"]
-        FOR["Inspecao Forense + Series Temporais de Pacotes/IAT"]
+    subgraph UI["Interface (src/app.py)"]
+        DASH["Scatter 2D (Up/Down x CV IAT), ROC, Tabela e Series Temporais"]
     end
 
-    SIM --> Features
-    PCAP --> Features
-    Features --> SC
-    CLS --> RAD
-    CLS --> FOR
+    SIM --> FE
+    PCAP --> FE
+    FE --> PRE
+    MOD --> DASH
 ```
 
----
+## Metodologia Estatística
 
-## 2. Metodologia Estatística & Guia de Defesa Técnica
+- **Assimetria Volumétrica:** $\text{Ratio} = (\text{bytes\_sent} + 1) / (\text{bytes\_recv} + 1)$, isolando exfiltrações sustentadas de saída.
+- **Coeficiente de Variação do IAT:** $CV_{\text{IAT}} = \sigma_{\text{IAT}} / \mu_{\text{IAT}}$, onde valores próximos de zero revelam beacons periódicos.
+- **Índice de Burstiness (Goh-Barabási):** $B = (\sigma - \mu) / (\sigma + \mu) \in [-1, 1]$, distinguindo processos periódicos ($B \to -1$) de rajadas irregulares humanas ($B > 0$).
+- **Entropia de Shannon:** aplicada separadamente sobre histogramas discretizados de IAT e de tamanhos de pacote.
+- **Pré-processamento:** transformação `log1p` nas variáveis positivas de cauda pesada (`upload_download_ratio`, `iat_mean_ms`, `iat_std_ms`) seguida de `RobustScaler` antes do ajuste do `IsolationForest` ou `LocalOutlierFactor`.
 
-Ideal para apresentar em entrevistas técnicas de **SOC / Threat Hunting, Perícia Digital (PF) e Inteligência Cibernética (ABIN)**:
-
-1. **Coeficiente de Variação do IAT ($CV_{\text{IAT}} = \sigma_{\text{IAT}} / \mu_{\text{IAT}}$):**
-   - Mede a regularidade relativa entre pacotes. Beacons de C2 exibem $CV < 0{,}12$; navegação humana log-normal apresenta $CV > 0{,}65$.
-2. **Índice de Burstiness de Goh-Barabási ($B = \frac{\sigma - \mu}{\sigma + \mu} \in [-1, 1]$):**
-   - $B \to -1$: sinal determinístico/periódico (C2); $B \approx 0$: processo aleatório; $B > 0$: rajadas irregulares (humanos).
-3. **Entropia de Shannon (IAT e Tamanho de Pacotes):**
-   - $H(X) = -\sum_{i=1}^{k} p(x_i)\log_2 p(x_i)$ sobre intervalos discretizados e faixas de tamanho de pacote.
-4. **Assimetria Volumétrica (`upload_download_ratio`):**
-   - Fluxos normais HTTPS têm razão $< 0{,}4$; exfiltrações sustentadas superam $5{,}0\times$ com pacotes próximos ao MTU (1400–1500 bytes).
-5. **Machine Learning Não-Supervisionado (`IsolationForest` & `LocalOutlierFactor`):**
-   - Não depende de assinaturas conhecidas (*zero-day friendly*). Utiliza `log1p` + `RobustScaler` para evitar que razões extremas de upload dominem o espaço vetorial.
-
----
-
-## 3. Estrutura do Repositório
+## Estrutura do Repositório
 
 ```text
 Dark_Traffic_Hunter/
 ├── data/
-│   └── sample_flows.csv            # Dataset realista de fluxos gerado automaticamente
+│   └── sample_flows.csv
 ├── docs/
 │   └── images/
-│       └── README.md               # Guia de prints exibidos no README
+│       └── README.md
 ├── src/
-│   ├── __init__.py                 # Metadados do pacote
-│   ├── traffic_generator.py        # Gerador estatístico (4 perfis) + parser .pcap via Scapy
-│   ├── feature_extractor.py        # Entropia IAT/Pacotes, CV, Burstiness, Assimetria Up/Down
-│   ├── anomaly_detector.py         # Isolation Forest, LOF, Score 0–100, diagnóstico e ROC-AUC
-│   └── app.py                      # Dashboard ultra-minimalista em Streamlit + Plotly
+│   ├── __init__.py
+│   ├── traffic_generator.py
+│   ├── feature_extractor.py
+│   ├── anomaly_detector.py
+│   └── app.py
 ├── tests/
-│   └── test_anomaly_detector.py    # Testes unitários com pytest
+│   └── test_anomaly_detector.py
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
 
----
+## Execução
 
-## 4. Como Executar
-
-### 1. Clonar e configurar o ambiente virtual
-
-**Windows (PowerShell):**
-```powershell
+```bash
 git clone https://github.com/Telhum/Dark_Traffic_Hunter.git
 cd Dark_Traffic_Hunter
 python -m venv .venv
+```
+
+Ative o ambiente virtual e instale as dependências:
+
+```powershell
+# Windows (PowerShell)
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-**Linux / macOS:**
 ```bash
-git clone https://github.com/Telhum/Dark_Traffic_Hunter.git
-cd Dark_Traffic_Hunter
-python3 -m venv .venv
+# Linux / macOS
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Executar o Dashboard de Threat Hunting
+Execute o dashboard ou os testes:
+
 ```bash
 streamlit run src/app.py
-```
-Acesse em `http://localhost:8501`. Você pode simular tráfego criptografado ou fazer upload de um arquivo `.pcap` real na barra lateral.
-
-### 3. Rodar os Testes Unitários (`pytest`)
-```bash
 pytest -v
 ```
 
----
+## Escopo e Ética
 
-## 5. Ética e Uso Responsável
-
-O **Dark Traffic Hunter** é uma ferramenta estritamente **defensiva** de análise estatística de metadados de rede (*Blue Team / Threat Hunting*), projetada para ambientes autorizados, laboratórios de perícia digital e pesquisa acadêmica. Não realiza interceptação não autorizada nem quebra de criptografia.
+Ferramenta estritamente defensiva voltada à análise estatística de metadados de rede em ambientes autorizados e estudos forenses. Não executa interceptação ativa nem decriptação de tráfego.
